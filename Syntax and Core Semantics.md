@@ -5,7 +5,7 @@ Related: [[Golang Expert Map]], [[Types and Interfaces]], [[Memory and Performan
 ## Mastery Areas
 
 -  ~~Variables, constants, zero values, short declarations~~
-- Control flow, `defer`, `panic`, `recover`
+- ~~Control flow, `defer`, `panic`, `recover`~~
 - Functions, methods, multiple returns, named returns
 - Packages, visibility rules, initialization behavior
 - Value semantics vs pointer semantics
@@ -24,7 +24,7 @@ Related: [[Golang Expert Map]], [[Types and Interfaces]], [[Memory and Performan
 - [ ] Write small examples for arrays, slices, maps, strings, and runes.
 - [ ] Build one CLI program that uses functions, structs, maps, slices, and file I/O.
 - [ ] Write examples that compare passing values vs pointers and explain the result in your own words.
-- [ ] Create a note with the rules for `defer`, `panic`, `recover`, and package visibiln theity.
+- [ ] Create a note with the rules for `defer`, `panic`, `recover`, and package visibility.
 
 ## Real Life Project
 
@@ -37,7 +37,6 @@ Build a local expense tracker CLI that stores expenses in JSON files, supports a
 - Language Specification: https://go.dev/ref/spec
 - Go blog, slices internals: https://go.dev/blog/slices-intro
 - Book: _The Go Programming Language_ by Alan A. A. Donovan and Brian W. Kernighan
-
 
 ## Article
 
@@ -278,7 +277,6 @@ Here is a list of zero values
 
 ## Control flow
 
-
 ### Defer
 
 In Go whenever a function ends it can have a chain of functions that can be called before the return statement, that chain of functions is created using the `defer` keyword
@@ -435,11 +433,112 @@ func main(){
 ##### Panic
 
 Panic behavior in the Go language will be covered in the next section but, it's worth noting that `defer` functions are still called in the case of the current scope function panics.
-### Panic
+### Panic/Recover
 
-### Recover
+Panic in Golang is somewhat the "equivalent" of an exception being thrown in other languages.
 
+Similarities:
+- Can be "thrown" by calling `panic(v any)`
+- It stops the normal flow of the program and unwinds the call stack, running the cleanup — in Go that means calling the `defer`red functions.
+- It can be caught via the `recover()` function inside a defer function.
 
+Differences:
+- It's not the main error handling approach in go, we have the type error for it that should be returned by a function call that might have an expected error
+- It can't be "caught" by `recover()`  by type, `recover()` return the value passed into the `panic(v any)` call as an `any` type, the caller of `recover()` that must handle it.
+- `recover()` only works inside a defer function you can't call it anywhere like a try/catch block
+- If not caught it will reach the top of stack and kill the program/process taking down all the goroutines attached to it
+- `recover()` only catches panics in its own goroutine, you can't catch a panic that comes from another
 
+It can be triggered by some invalid states in the language:
+- Nil pointer dereference — reading/writing through a nil pointer
+- Index out of range — slice/array/string index beyond len
+- Slice bounds out of range — e.g. s[2:1] or a slice expression past cap
+- Assignment to entry in nil map — writing to a nil map (reading is fine)
+- Integer divide by zero
+- Failed type assertion without the comma-ok form — x.(T) when x doesn't hold T
+- Closing a closed channel, or sending on a closed channel
+- Negative or too-large argument to make/len
+- Calling a nil function value
+
+> **The rule of thumb is**: use panic only where your program really reaches a state where it can't technically continue without great consequence, a state almost irrevocable. The `recover()` function will be commonly used in long living programs that need to recover from a goroutine panicing to avoid crashing the whole program, so it can still receive other requests for example
+
+```go
+func (p *Pool) worker(jobs <-chan Job) {
+    for job := range jobs {
+        func() {
+            defer func() {
+                if r := recover(); r != nil {
+                    log.Printf("job %s panicked: %v", job.ID, r)
+                    // goroutine survives, loop continues to next job
+                }
+            }()
+            job.Run() // may panic on a bug; we don't want the whole pool to die
+        }()
+    }
+}
+```
+
+The panic in golang can re-panic so you can call `panic()`  inside a recover function passing the value that was recovered if it's not the value that you would like to handle at this level
+
+```go
+func Parse(input string) (ast *Node, err error) {
+    defer func() {
+        if r := recover(); r != nil {
+            if pe, ok := r.(*parseError); ok {
+                err = pe  // expected internal panic → normal error
+            } else {
+                panic(r)  // unknown panic (real bug) → re-panic, don't swallow
+            }
+        }
+    }()
+    return parseProgram(input), nil // parseProgram panics(&parseError{...}) deep inside
+}
+```
+
+> As you can see by the code examples calling `recover()` can return `nil` in the case that's been called but no panic has happened. That's what makes it safe to use since it can be easily checked whether a panic has happened or not
+
+> Another key point is that the `recover()` must be called by the defer function directly so that it can have access to the panic, if the recover function is wrapped in another function that is being called by the defer function the `recover()` will return `nil`
+
+It will work:
+
+```go
+func safe() {
+    defer func() {
+        if r := recover(); r != nil {   // called directly by the deferred func
+            fmt.Println("recovered:", r)
+        }
+    }()
+    panic("boom")
+}
+```
+
+```go
+func tryRecover() {
+    if r := recover(); r != nil {
+        fmt.Println("recovered:", r)
+    }
+}
+
+func works() {
+    defer tryRecover()   // tryRecover IS the deferred function → recover() is direct
+    panic("boom")
+}
+```
+
+Won't work:
+```go
+func tryRecover() {
+    if r := recover(); r != nil {       // one call-frame too deep
+        fmt.Println("recovered:", r)
+    }
+}
+
+func broken() {
+    defer func() {
+        tryRecover()   // recover() here is NOT called directly by the deferred func
+    }()
+    panic("boom")
+}
+```
 
 
