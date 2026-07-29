@@ -62,3 +62,21 @@ Reuse them, don't invent new ones:
 - The "Article" sections are the user's own explanations. When asked to extend
   them, match the existing conversational, example-first teaching voice rather
   than producing terse reference text; verify Go code snippets are correct.
+
+## Study & review workflow
+
+This vault is used for **active learning**. The user writes the notes to learn;
+the goal is for them to fix their own understanding, not to have it fixed for
+them. So:
+
+- **Do not make content changes directly.** When the user asks you to review a
+  section, respond with the errors, problems, missing parts, and feedback you
+  find so they can correct it themselves and learn from it. Explain *why*
+  something is wrong or incomplete, not just *what* to change.
+- **The only edits you may apply directly are typos** (spelling, obvious
+  slips). Anything touching meaning, code, or explanation should be surfaced as
+  review feedback, not edited in.
+- Only make larger content changes when the user *explicitly* asks you to edit
+  or write, overriding the default review-only behavior.
+- When reviewing Go code snippets, verify they actually compile and behave as
+  the prose claims, and call out mismatches between the two.

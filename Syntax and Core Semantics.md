@@ -6,7 +6,7 @@ Related: [[Golang Expert Map]], [[Types and Interfaces]], [[Memory and Performan
 
 -  ~~Variables, constants, zero values, short declarations~~
 - ~~Control flow, `defer`, `panic`, `recover`~~
-- Functions, methods, multiple returns, named returns
+- Functions, multiple returns, named returns
 - Packages, visibility rules, initialization behavior
 - Value semantics vs pointer semantics
 - Slices, maps, arrays, strings, and runes
@@ -45,7 +45,7 @@ This article is about the Basic Syntax and Core Semantics of the Golang Language
 
 - Variables, constants, zero values, short declarations
 - Control flow, `defer`, `panic`, `recover`
-- Functions, methods, multiple returns, named returns
+- Functions, multiple returns, named returns
 - Packages, visibility rules, initialization behavior
 - Value semantics vs pointer semantics
 - Slices, maps, arrays, strings, and runes
@@ -540,5 +540,108 @@ func broken() {
     panic("boom")
 }
 ```
+
+### Functions
+
+Functions in Golang are a block of scoped code that work similar to other languages. A function is defined starting by the keyword: `func` followed by the function name, typed parameters and return type or values. If the function doesn't define its return types/values it's assumed that the function doesn't return anything.
+
+They are first class citizens, which means, they can be used like other values:
+- Passed as arguments to functions
+- Returned as values from other functions
+- Create a function type from it
+- Assigned to variables
+- Stored in data structures
+- Compared to nil
+
+```go
+func sum(a int, b int) int {
+	return a + b
+}
+```
+
+```go
+// defining a custom function type
+type sumFunc func(a int, b int) int
+
+func sum(a int, b int) int {
+	return a + b
+}
+
+// Using the typed function as the parameter type
+// You could also define the param type directly with func(a int, b int) int
+func handleSum(a int, b int, sumFn sumFunc) int {
+	return sumFn(a, b)
+}
+
+
+func main() {
+	// assigning the function to a variable
+	sumFnVar := sum
+
+	_ = handleSum(10, 10, sumFnVar)	// you could also just pass sum directly into the function argument
+}
+```
+
+#### Multiple Returns
+
+Functions in golang like a few subset of languages can return more than one value. This can be achieved by specifying more than one return type or value by wrapping them in (). Then you can use them in the `return` statement, by separating them by commas.
+
+```go
+func sumAndSub(a int, b int) (int, int){
+	return a + b, a - b
+}
+```
+
+There is no limit for the amount of returns that a function can have
+#### Named Returns
+
+Named returns refers to one characteristic of Golang that you can define the names of your return values and you can access/modify them directly and at the end you can do what's called a naked return where you don't specify what is being returned by using the `return` statement, you just use it without passing anything to it.
+
+```go
+func sumAndSub(a int, b int) (sum int, sub int){
+	sum = a + b
+	sub = a - b
+	return
+}
+```
+
+##### Working with defer
+(ToDo)
+#### Parameters
+
+Function parameters can be of two patterns: regular parameters and variadic parameters.
+
+**Regular Parameters (values or pointers)**
+
+Regular parameters are what we are used to, the only extra information that golang gives us as an option is that if we are defining a sequence of parameters that have the same type we can define the type only at last parameter of this type.
+```go
+func sum(a, b int) int {
+	return a + b
+}
+```
+
+```go
+func sum(a, b *int) int {
+	return *a + *b
+}
+```
+
+**Variadic parameters**
+
+Variadic parameters can be used only at last in the function parameters definition, because they basically take all the remaining arguments and store them in a slice parameter to be used in the scope of the function
+```go
+func sum(values ...int) int {
+	total := 0
+	for _, v := range values {
+		total += v
+	}
+
+	return total
+}
+```
+
+#### Closures
+(ToDo)
+
 
 
